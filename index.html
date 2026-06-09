@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SHM Virtual Laboratory - ห้องปฏิบัติการเสมือนจริงฮาร์มอนิกอย่างง่าย</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MathJax Configuration for Safe Display Block Rendering -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            }
+        };
+    </script>
+    <!-- MathJax for Beautiful Equations -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap');
+        body {
+            font-family: 'Sarabun', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* Remove default tap highlight on iOS */
+        }
+        .canvas-container {
+            position: relative;
+            background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+        }
+        
+        /* Force canvases to ignore browser default gestures like drag-to-scroll */
+        canvas {
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        /* Print layout optimizations */
+        @media print {
+            header, nav, button, input[type="range"], .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .tab-content {
+                display: block !important;
+            }
+            .canvas-container {
+                border: 1px solid #cbd5e1 !important;
+                background: #f8fafc !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-indigo-900 text-white shadow-lg sticky top-0 z-50 no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i class="fa-solid fa-flask-vial text-2xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">SHM Virtual Laboratory</h1>
+                    <p class="text-xs text-indigo-200">ห้องปฏิบัติการฟิสิกส์เสมือนจริง: การเคลื่อนที่แบบฮาร์มอนิกอย่างง่าย</p>
+                </div>
+            </div>
+            
+            <nav class="flex flex-wrap justify-center gap-2">
+                <button onclick="switchTab('manual')" id="btn-manual" class="nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 bg-indigo-800 text-white font-semibold flex items-center gap-2 text-sm min-h-[44px]">
+                    <i class="fa-solid fa-book-open"></i> คู่มือการทดลอง
+                </button>
+                <button onclick="switchTab('exp1')" id="btn-exp1" class="nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 hover:bg-indigo-800 text-indigo-100 flex items-center gap-2 text-sm min-h-[44px]">
+                    <i class="fa-solid fa-circle-notch"></i> การทดลองที่ 1: ลูกตุ้มอย่างง่าย
+                </button>
+                <button onclick="switchTab('exp2')" id="btn-exp2" class="nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 hover:bg-indigo-800 text-indigo-100 flex items-center gap-2 text-sm min-h-[44px]">
+                    <i class="fa-solid fa-bezier-curve"></i> การทดลองที่ 2: มวลติดสปริง
+                </button>
+                <button onclick="switchTab('report')" id="btn-report" class="nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 hover:bg-indigo-800 text-indigo-100 flex items-center gap-2 text-sm min-h-[44px]">
+                    <i class="fa-solid fa-clipboard-list"></i> รายงานผลการทดลอง
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-3 md:p-6">
+        
+        <!-- ==================== TAB 1: LAB MANUAL ==================== -->
+        <section id="tab-manual" class="tab-content space-y-6">
+            <div class="bg-white p-4 md:p-8 rounded-2xl shadow-sm border border-slate-200 font-sans">
+                <div class="border-b border-slate-200 pb-4 mb-6">
+                    <span class="bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Lab Manual</span>
+                    <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mt-2">คู่มือและเกณฑ์ปฏิบัติการทางวิทยาศาสตร์</h2>
+                    <p class="text-slate-500 mt-1 text-sm">การทดลองเพื่อหาความสัมพันธ์และวิเคราะห์เชิงตัวเลขตามกรอบทฤษฎี Simple Harmonic Motion</p>
+                </div>
+
+                <div class="prose max-w-none space-y-6 text-slate-700">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2 mb-2">
+                            <i class="fa-solid fa-bullseye text-indigo-600"></i> บทนำและกรอบแนวคิดเชิงวิทยาศาสตร์
+                        </h3>
+                        <p class="leading-relaxed">
+                            <strong>การเคลื่อนที่แบบฮาร์มอนิกอย่างง่าย (Simple Harmonic Motion - SHM)</strong> คือ การเคลื่อนที่ของวัตถุที่มีแนววิถีกลับไปกลับมาผ่านจุดสมดุล โดยมีข้อกำหนดว่าแรงดึงกลับแปรผันตรงกับระยะจัดจากจุดสมดุล <i>F</i> = -<i>kx</i> และมีทิศทางตรงกันข้ามกับทิศทางระยะจัดเสมอ การจำลองเชิงทัศน์นี้ปรับหน่วยและคำนวณทางคณิตศาสตร์ตามระบบหน่วยระหว่างประเทศ <strong>(SI Units)</strong> เพื่อสร้างพฤทีภิบาลเสมือนจริงที่ใกล้เคียงกับแล็บฟิสิกส์เชิงปริมาณมากที่สุด
+                        </p>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6 pt-4">
+                        <!-- Lab 1 Theory -->
+                        <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                            <h4 class="font-bold text-indigo-900 text-lg flex items-center gap-2 mb-3">
+                                <span class="bg-indigo-200 text-indigo-800 w-6 h-6 rounded-full flex items-center justify-center text-sm">1</span>
+                                การทดลองที่ 1: ลูกตุ้มอย่างง่าย (Simple Pendulum)
+                            </h4>
+                            <p class="text-sm mb-3 text-slate-600">เป็นการเคลื่อนที่เชิงมุมในระบบกึ่งปิดภายใต้แนวแรงดึงกลับจากความเร่งโน้มถ่วง <i>g</i> เมื่อเบี่ยงลูกตุ้มจากตำแหน่งจุดอ้างอิงแนวดิ่งเป็นมุมขนาดเล็ก (<i>&theta;</i> &le; 15&deg; หรือ &approx; 0.26 rad)</p>
+                            <div class="bg-white p-3 rounded-lg border border-slate-100 shadow-sm text-center mb-3">
+                                <span class="text-xs font-semibold text-slate-500 block">สูตรคาบการแกว่งทางทฤษฎี (Small Angle approximation):</span>
+                                <div class="text-2xl text-indigo-600 font-bold my-1 font-mono">$$T = 2\pi\sqrt{\frac{L}{g}}$$</div>
+                            </div>
+                            <ul class="list-disc pl-5 text-xs space-y-1 text-slate-600">
+                                <li><strong>ตัวแปรต้น:</strong> ความยาวของสายลูกตุ้ม (<i>L</i>) ในหน่วยเมตร (m)</li>
+                                <li><strong>ตัวแปรตาม:</strong> คาบเวลาการสั่นครบรอบเฉลี่ย (<i>T</i>) ในหน่วยวินาที (s)</li>
+                                <li><strong>ตัวแปรควบคุม:</strong> มวลของลูกตุ้ม (<i>m</i>) ในหน่วยกิโลกรัม (kg), มุมเริ่มต้น (<i>&theta;</i>) ในหน่วยองศา (&deg;), ความเร่งเนื่องจากแรงโน้มถ่วง (<i>g</i>) ในหน่วยเมตรต่อวินาทีกำลังสอง (m/s²)</li>
+                            </ul>
+                        </div>
+
+                        <!-- Lab 2 Theory -->
+                        <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                            <h4 class="font-bold text-teal-900 text-lg flex items-center gap-2 mb-3">
+                                <span class="bg-teal-200 text-teal-800 w-6 h-6 rounded-full flex items-center justify-center text-sm">2</span>
+                                การทดลองที่ 2: มวลติดปลายสปริง (Mass on Spring)
+                            </h4>
+                            <p class="text-sm mb-3 text-slate-600">วิเคราะห์พฤติกรรมการคืนตัวผ่านแรงกู้คืนของสปริงตามกฎของฮุค (<i>F</i> = -<i>kx</i>) โดยสามารถศึกษาพฤติกรรมสั่นในแนวดิ่งภายใต้เงื่อนไขแรงโน้มถ่วงแปรผันได้</p>
+                            <div class="bg-white p-3 rounded-lg border border-slate-100 shadow-sm text-center mb-3">
+                                <span class="text-xs font-semibold text-slate-500 block">สูตรคาบการสั่นทางทฤษฎี:</span>
+                                <div class="text-2xl text-teal-600 font-bold my-1 font-mono">$$T = 2\pi\sqrt{\frac{m}{k}}$$</div>
+                            </div>
+                            <ul class="list-disc pl-5 text-xs space-y-1 text-slate-600">
+                                <li><strong>ตัวแปรต้น:</strong> มวลของวัตถุ (<i>m</i>) ในหน่วยกิโลกรัม (kg) หรือ ค่าคงตัวสปริง (<i>k</i>) ในหน่วยนิวตันต่อเมตร (N/m)</li>
+                                <li><strong>ตัวแปรตาม:</strong> คาบเวลาการสั่นกู้คืน (<i>T</i>) ในหน่วยวินาที (s)</li>
+                                <li><strong>ตัวแปรควบคุม:</strong> ระยะกระจัดยืดตั้งต้น (แอมพลิจูด, <i>x</i>) ในหน่วยเมตร (m), สัมประสิทธิ์ความหนืดต้านทานการสั่น (<i>b</i>) ในหน่วยกิโลกรัมต่อวินาที (kg/s)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100">
+                        <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2 mb-3">
+                            <i class="fa-solid fa-calculator text-indigo-600"></i> แนวทางปฏิบัติเพื่อความเที่ยงตรงทางวิทยาศาสตร์
+                        </h3>
+                        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg text-sm text-amber-900 mb-4">
+                            <strong class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> ข้อควรระวังสำหรับการทำแล็บลูกตุ้ม:</strong>
+                            เพื่อรักษาเงื่อนไขแบบฮาร์มอนิกอย่างง่าย การดึงเบี่ยงตำแหน่งลูกตุ้มในการทดลองจริงไม่ควรเกิน 15&deg; หากมุมกว้างเกินไป แรงดึงกลับจะไม่เป็นสัดส่วนเชิงเส้นกับระยะกระจัด คาบเวลาที่วัดจริงจะมีค่าคลาดเคลื่อนสูงกว่าทฤษฎี
+                        </div>
+                        <p class="text-sm leading-relaxed">
+                            <strong>ขั้นตอนการนับรอบและจับเวลาเชิงวิชาชีพ:</strong> เพื่อหลีกเลี่ยงความคลาดเคลื่อนอันเนื่องมาจากปฏิกิริยาการกดจับเวลา (Reaction Time Error) ผู้ทดลองนิยมแกว่งลูกตุ้มรวมอย่างน้อย 10 รอบ (<i>n</i> = 10) แล้วบันทึกรวมเวลาจากนาฬิกา (<i>t</i>) จากนั้นนำมาหาค่าเฉลี่ยคาบของการสั่นจากสมการ <i>T</i> = <i>t</i> / <i>n</i> ซึ่งสามารถคำนวณและกรอกได้ง่ายขึ้นด้วยระบบคำนวณที่ติดตั้งอยู่ในเครื่องจำลองจำเพาะ
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: PENDULUM SIMULATION ==================== -->
+        <section id="tab-exp1" class="tab-content hidden grid lg:grid-cols-3 gap-6">
+            <!-- Left & Center: Canvas and Visualization Controls -->
+            <div class="lg:col-span-2 space-y-4 md:space-y-6">
+                <!-- Simulation Screen -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="bg-slate-800 px-4 py-3 text-white flex justify-between items-center font-sans">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
+                            <span class="font-bold text-xs md:text-sm tracking-wider">LIVE SIMULATION: SIMPLE PENDULUM</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs">
+                            <button onclick="togglePendulumGrid()" class="text-slate-300 hover:text-white bg-slate-700 px-2 py-1 rounded transition flex items-center gap-1">
+                                <i class="fa-solid fa-border-all"></i> <span id="lbl-p-grid" class="hidden sm:inline">ซ่อนกริด</span>
+                            </button>
+                            <span class="text-slate-400 hidden sm:inline">|</span>
+                            <span id="p-scale-indicator" class="text-[10px] md:text-xs">1m = 150px</span>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Container -->
+                    <div class="canvas-container h-[350px] sm:h-[420px] w-full flex items-center justify-center relative select-none">
+                        <canvas id="pendulumCanvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+                        
+                        <!-- HUD Display (Overlayed Data) -->
+                        <div class="absolute top-2 left-2 sm:top-4 sm:left-4 bg-slate-900/90 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-slate-700 text-white text-[10px] sm:text-xs space-y-1 sm:space-y-1.5 z-10 font-mono w-[200px] sm:w-[270px]">
+                            <div class="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-wider border-b border-slate-700/50 pb-1 mb-1 flex items-center justify-between font-sans">
+                                <span>สถานะทางจลนศาสตร์</span>
+                                <i class="fa-solid fa-gauge-simple-high"></i>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">มุม (<i>&theta;</i>):</span>
+                                <span class="font-bold text-amber-400"><span id="hud-p-angle">0.0</span>&deg; (<span id="hud-p-rad">0.000</span> rad)</span>
+                            </div>
+                            <div id="hud-p-angle-warning" class="hidden bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded text-[8px] sm:text-[10px] text-center border border-amber-500/30 animate-pulse">
+                                ⚠️ มุมกว้างเกินช่วง SHM (&le; 15&deg;)
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">ความยาวสาย (<i>L</i>):</span>
+                                <span id="hud-p-length" class="font-bold text-sky-400">1.00 m</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">มวลวัตถุ (<i>m</i>):</span>
+                                <span id="hud-p-mass" class="font-bold text-pink-400">0.50 kg</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">อัตราเร็วเชิงมุม (<i>&omega;</i>):</span>
+                                <span class="font-bold text-indigo-400"><span id="hud-p-omega">0.00</span> rad/s</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">ความถี่ธรรมชาติ (<i>f</i>):</span>
+                                <span id="hud-p-freq" class="font-bold text-emerald-400">0.50 Hz</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">คาบเวลาทฤษฎี (<i>T</i>):</span>
+                                <span id="hud-p-theory" class="font-bold text-yellow-400">2.01 s</span>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Energy Graph Overlay -->
+                        <div class="absolute bottom-2 right-2 sm:bottom-4 sm:right-4 bg-slate-900/90 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-slate-700 text-white text-[10px] sm:text-xs w-44 sm:w-52 z-10 font-sans">
+                            <div class="font-bold text-[9px] sm:text-[10px] uppercase text-slate-400 mb-1.5 sm:mb-2 tracking-wider flex items-center gap-1">
+                                <i class="fa-solid fa-bolt"></i> พลังงานกล (Joules)
+                            </div>
+                            <div class="space-y-1.5 sm:space-y-2">
+                                <div>
+                                    <div class="flex justify-between text-[8px] sm:text-[10px] mb-0.5">
+                                        <span>พลังงานจลน์ (<i>E</i><sub>k</sub>)</span>
+                                        <span id="lbl-ek" class="font-semibold text-emerald-400 font-mono">0.00 J</span>
+                                    </div>
+                                    <div class="w-full bg-slate-700 rounded-full h-1 sm:h-1.5 overflow-hidden">
+                                        <div id="bar-ek" class="bg-emerald-400 h-full transition-all duration-75" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[8px] sm:text-[10px] mb-0.5">
+                                        <span>พลังงานศักย์ (<i>E</i><sub>p</sub>)</span>
+                                        <span id="lbl-ep" class="font-semibold text-amber-400 font-mono">0.00 J</span>
+                                    </div>
+                                    <div class="w-full bg-slate-700 rounded-full h-1 sm:h-1.5 overflow-hidden">
+                                        <div id="bar-ep" class="bg-amber-400 h-full transition-all duration-75" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="border-t border-slate-700/50 my-1 pt-1">
+                                    <div class="flex justify-between text-[8px] sm:text-[10px]">
+                                        <span class="text-slate-300">รวม (<i>E</i><sub>total</sub>)</span>
+                                        <span id="lbl-etotal" class="font-bold text-sky-400 font-mono">0.00 J</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Action Controls -->
+                    <div class="p-3 sm:p-4 bg-slate-100 border-t border-slate-200 flex flex-col sm:flex-row gap-3 justify-between items-center font-sans">
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <button id="btn-p-play" onclick="togglePendulumSimulation()" class="flex-grow sm:flex-none px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm min-h-[44px]">
+                                <i id="icon-p-play" class="fa-solid fa-pause"></i> <span id="lbl-p-play">หยุดชั่วคราว</span>
+                            </button>
+                            <button onclick="resetPendulum()" class="flex-grow sm:flex-none px-4 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-xl font-semibold text-sm transition flex items-center justify-center gap-1 min-h-[44px]">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> ตั้งใหม่
+                            </button>
+                        </div>
+
+                        <div class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5 bg-white px-3 py-2.5 rounded-lg border border-slate-200 w-full sm:w-auto justify-center">
+                            <i class="fa-solid fa-hand-pointer text-indigo-500 animate-bounce"></i>
+                            <span>ลากลูกตุ้มบนจอสัมผัสเพื่อเริ่มทดสอบมุมแกว่งใหม่</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameters Controller -->
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6 font-sans">
+                    <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2 border-b pb-3 border-slate-100">
+                        <i class="fa-solid fa-sliders text-indigo-600"></i> แผงปรับความสัมพันธ์และตัวแปรต้น (Variables Control)
+                    </h3>
+
+                    <div class="grid sm:grid-cols-2 gap-4 sm:gap-6">
+                        <!-- Parameter 1: Length -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> ความยาวของสายลูกตุ้ม (<i>L</i>)
+                                </label>
+                                <span class="bg-sky-50 text-sky-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-sky-100">
+                                    <span id="val-p-length">1.00</span> m
+                                </span>
+                            </div>
+                            <input type="range" id="slide-p-length" min="0.20" max="2.00" step="0.05" value="1.00" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>0.20 m</span>
+                                <span>1.00 m</span>
+                                <span>2.00 m</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter 2: Mass -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> มวลลูกตุ้มสัมพัทธ์ (<i>m</i>)
+                                </label>
+                                <span class="bg-pink-50 text-pink-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-pink-100">
+                                    <span id="val-p-mass">0.50</span> kg
+                                </span>
+                            </div>
+                            <input type="range" id="slide-p-mass" min="0.10" max="2.00" step="0.05" value="0.50" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-pink-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>0.10 kg</span>
+                                <span>1.00 kg</span>
+                                <span>2.00 kg</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter 3: Gravity -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ความเร่งโน้มถ่วงจำลอง (<i>g</i>)
+                                </label>
+                                <span class="bg-emerald-50 text-emerald-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-emerald-100">
+                                    <span id="val-p-gravity">9.81</span> m/s²
+                                </span>
+                            </div>
+                            <input type="range" id="slide-p-gravity" min="1.00" max="25.00" step="0.10" value="9.81" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>1.00 m/s²</span>
+                                <span>9.81 (โลก)</span>
+                                <span>25.00 m/s²</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter 4: Damping -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> สัมประสิทธิ์ต้านทานอากาศ (<i>b</i>)
+                                </label>
+                                <span class="bg-amber-50 text-amber-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-amber-100">
+                                    <span id="val-p-damping">0.000</span> kg/s
+                                </span>
+                            </div>
+                            <input type="range" id="slide-p-damping" min="0" max="0.10" step="0.002" value="0.0" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>0.00 (สุญญากาศ)</span>
+                                <span>0.05</span>
+                                <span>0.10 kg/s</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Measurement Tools and Quick Log -->
+            <div class="space-y-4 md:space-y-6">
+                <!-- Smart Stopwatch Widget -->
+                <div class="bg-gradient-to-br from-indigo-950 to-slate-900 text-white p-5 md:p-6 rounded-2xl shadow-lg border border-indigo-800 font-sans">
+                    <h4 class="font-bold text-sm tracking-wider uppercase text-indigo-300 flex items-center gap-1.5 mb-4">
+                        <i class="fa-solid fa-stopwatch text-indigo-400"></i> นาฬิกาจับเวลาปฏิบัติการทางฟิสิกส์
+                    </h4>
+                    
+                    <div class="text-center py-4 bg-black/40 rounded-xl mb-4 border border-slate-800">
+                        <span id="stopwatch-display" class="font-mono text-3xl sm:text-4xl font-extrabold tracking-widest text-emerald-400">00:00.00</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 mb-4">
+                        <button onclick="controlStopwatch('start')" id="btn-sw-start" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-3 rounded-lg text-xs font-bold transition min-h-[44px]">เริ่ม</button>
+                        <button onclick="controlStopwatch('stop')" id="btn-sw-stop" class="bg-red-600 hover:bg-red-700 text-white py-2.5 px-3 rounded-lg text-xs font-bold transition min-h-[44px]">หยุด</button>
+                        <button onclick="controlStopwatch('reset')" class="bg-slate-700 hover:bg-slate-600 text-white py-2.5 px-3 rounded-lg text-xs font-semibold transition min-h-[44px]">ล้าง</button>
+                    </div>
+
+                    <!-- Lap memory for counting cycle periods -->
+                    <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 min-h-[90px] max-h-[120px] overflow-y-auto">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-bold border-b border-slate-800 pb-1 mb-1.5 uppercase">
+                            <span>ครั้งที่ (Lap)</span>
+                            <span>ช่วงเวลารวม (<i>t</i> : วินาที)</span>
+                        </div>
+                        <div id="sw-laps-container" class="space-y-1 text-xs font-mono font-sans">
+                            <p class="text-slate-500 italic text-center py-4 text-[11px] font-sans">ยังไม่มีการกดยึดเวลาคาบ</p>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <button onclick="lapStopwatch()" class="text-[10px] text-indigo-300 hover:text-white underline min-h-[30px] inline-block"><i class="fa-solid fa-plus-circle"></i> ดึงเวลารวมเข้าตารางช่วยคำนวณ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Professional Period Calculator -->
+                <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-sm border border-slate-800 space-y-4 font-sans">
+                    <h4 class="font-bold text-sm text-amber-400 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+                        <i class="fa-solid fa-calculator"></i> เครื่องมือช่วยคำนวณคาบเฉลี่ย
+                    </h4>
+                    <div class="grid grid-cols-2 gap-3 text-xs font-sans">
+                        <div>
+                            <label class="text-slate-400 block mb-1">เวลารวม (<i>t</i>: วินาที):</label>
+                            <input type="number" id="calc-p-time" step="0.01" value="0.00" class="w-full bg-slate-800 border border-slate-700 text-white rounded p-2 text-center font-mono min-h-[40px]">
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">จำนวนรอบ (<i>n</i>: รอบ):</label>
+                            <input type="number" id="calc-p-cycles" min="1" value="10" class="w-full bg-slate-800 border border-slate-700 text-white rounded p-2 text-center font-mono min-h-[40px]">
+                        </div>
+                    </div>
+                    <div class="bg-black/30 p-2 rounded-xl text-center border border-slate-800 font-sans">
+                        <div class="text-[10px] text-slate-400">เฉลี่ย <i>T</i><sub>meas</sub> = <i>t</i>/<i>n</i></div>
+                        <div class="text-lg font-bold text-emerald-400 font-mono"><span id="calc-p-result">0.00</span> s</div>
+                    </div>
+                    <button onclick="applyPeriodToReport('pendulum')" class="w-full bg-indigo-600 hover:bg-indigo-700 py-2.5 rounded-lg text-xs font-bold transition min-h-[44px]">
+                        <i class="fa-solid fa-arrow-down"></i> ดึงค่าคาบไปยังฟอร์มบันทึกผล
+                    </button>
+                </div>
+
+                <!-- Live Motion Plotter -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 font-sans">
+                    <h4 class="font-bold text-sm text-slate-800 flex items-center gap-1.5 mb-3">
+                        <i class="fa-solid fa-chart-line text-indigo-600"></i> กราฟสัญญาณการแกว่งลูกตุ้ม (<i>&theta;</i> - <i>t</i>)
+                    </h4>
+                    <div class="bg-slate-50 rounded-xl h-36 border border-slate-100 p-2">
+                        <canvas id="pendulumGraphCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <p class="text-[9px] text-slate-400 italic text-center mt-2">พล็อตความเร่งกระจัดเทียบกับเวลาเรียลไทม์</p>
+                </div>
+
+                <!-- Add to Data Report Form -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 font-sans">
+                    <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2 border-b pb-2 border-slate-100">
+                        <i class="fa-solid fa-folder-plus text-emerald-600"></i> บันทึกข้อมูลส่งตารางที่ 1
+                    </h4>
+                    
+                    <div class="space-y-2 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-500 font-bold block mb-1">คาบสั่นที่ได้ (<i>T</i><sub>meas</sub>):</label>
+                                <input type="number" id="inp-p-measured" step="0.001" class="w-full border border-slate-200 rounded p-2 font-mono text-center bg-slate-50 focus:bg-white text-slate-800 font-bold min-h-[40px]" placeholder="0.00">
+                            </div>
+                            <div>
+                                <label class="text-slate-500 block mb-1">ครั้งการทดลอง:</label>
+                                <input type="text" id="inp-p-testname" class="w-full border border-slate-200 rounded p-2 text-center text-slate-800 font-mono min-h-[40px]" placeholder="ชุดที่ 1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="savePendulumData()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm min-h-[44px]">
+                        <i class="fa-solid fa-floppy-disk"></i> ส่งข้อมูลไปหน้าบันทึกรายงาน
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: SPRING SIMULATION ==================== -->
+        <section id="tab-exp2" class="tab-content hidden grid lg:grid-cols-3 gap-6">
+            <!-- Left & Center: Canvas and Visualization Controls -->
+            <div class="lg:col-span-2 space-y-4 md:space-y-6">
+                <!-- Simulation Screen -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="bg-slate-800 px-4 py-3 text-white flex justify-between items-center font-sans">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-teal-500 animate-pulse"></span>
+                            <span class="font-bold text-xs md:text-sm tracking-wider">LIVE SIMULATION: MASS ON SPRING</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs">
+                            <button onclick="toggleSpringGrid()" class="text-slate-300 hover:text-white bg-slate-700 px-2 py-1 rounded transition flex items-center gap-1">
+                                <i class="fa-solid fa-border-all"></i> <span id="lbl-s-grid" class="hidden sm:inline">ซ่อนกริด</span>
+                            </button>
+                            <span class="text-slate-400 hidden sm:inline">|</span>
+                            <span id="s-scale-indicator" class="text-[10px] md:text-xs">1m = 180px</span>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Container -->
+                    <div class="canvas-container h-[350px] sm:h-[420px] w-full flex items-center justify-center relative select-none">
+                        <canvas id="springCanvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+                        
+                        <!-- HUD Display (Overlayed Data) -->
+                        <div class="absolute top-2 left-2 sm:top-4 sm:left-4 bg-slate-900/90 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-slate-700 text-white text-[10px] sm:text-xs space-y-1 sm:space-y-1.5 z-10 font-mono w-[200px] sm:w-[270px]">
+                            <div class="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-wider border-b border-slate-700/50 pb-1 mb-1 flex items-center justify-between font-sans">
+                                <span>จลนศาสตร์มวลสปริง</span>
+                                <i class="fa-solid fa-gauge-simple-high"></i>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">ระยะจัดจากสมดุล (<i>x</i>):</span>
+                                <span class="font-bold text-teal-400"><span id="hud-s-y">0.00</span> m</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">ค่าคงตัวสปริง (<i>k</i>):</span>
+                                <span id="hud-s-k" class="font-bold text-sky-400">20 N/m</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">มวลของวัตถุ (<i>m</i>):</span>
+                                <span id="hud-s-mass" class="font-bold text-pink-400">0.50 kg</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">ความเร็วของมวล (<i>v</i>):</span>
+                                <span class="font-bold text-indigo-400"><span id="hud-s-v">0.00</span> m/s</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">ความถี่สั่นสปริง (<i>f</i>):</span>
+                                <span id="hud-s-freq" class="font-bold text-emerald-400">1.01 Hz</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">คาบสั่นทฤษฎี (<i>T</i>):</span>
+                                <span id="hud-s-theory" class="font-bold text-yellow-400">0.99 s</span>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Energy Graph Overlay -->
+                        <div class="absolute bottom-2 right-2 sm:bottom-4 sm:right-4 bg-slate-900/90 backdrop-blur-md p-2.5 sm:p-3 rounded-xl border border-slate-700 text-white text-[10px] sm:text-xs w-44 sm:w-52 z-10 font-sans">
+                            <div class="font-bold text-[9px] sm:text-[10px] uppercase text-slate-400 mb-1.5 sm:mb-2 tracking-wider flex items-center gap-1">
+                                <i class="fa-solid fa-bolt"></i> พลังงานกล (Joules)
+                            </div>
+                            <div class="space-y-1.5 sm:space-y-2">
+                                <div>
+                                    <div class="flex justify-between text-[8px] sm:text-[10px] mb-0.5">
+                                        <span>พลังงานจลน์ (<i>E</i><sub>k</sub>)</span>
+                                        <span id="lbl-s-ek" class="font-semibold text-emerald-400 font-mono">0.00 J</span>
+                                    </div>
+                                    <div class="w-full bg-slate-700 rounded-full h-1 sm:h-1.5 overflow-hidden">
+                                        <div id="bar-s-ek" class="bg-emerald-400 h-full transition-all duration-75" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-[8px] sm:text-[10px] mb-0.5">
+                                        <span>พลังงานศักย์ (<i>E</i><sub>ps</sub>)</span>
+                                        <span id="lbl-s-eps" class="font-semibold text-amber-400 font-mono">0.00 J</span>
+                                    </div>
+                                    <div class="w-full bg-slate-700 rounded-full h-1 sm:h-1.5 overflow-hidden">
+                                        <div id="bar-s-eps" class="bg-amber-400 h-full transition-all duration-75" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                                <div class="border-t border-slate-700/50 my-1 pt-1">
+                                    <div class="flex justify-between text-[8px] sm:text-[10px]">
+                                        <span class="text-slate-300">รวม (<i>E</i><sub>total</sub>)</span>
+                                        <span id="lbl-s-etotal" class="font-bold text-sky-400 font-mono">0.00 J</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Action Controls -->
+                    <div class="p-3 sm:p-4 bg-slate-100 border-t border-slate-200 flex flex-col sm:flex-row gap-3 justify-between items-center font-sans">
+                        <div class="flex gap-2 w-full sm:w-auto">
+                            <button id="btn-s-play" onclick="toggleSpringSimulation()" class="flex-grow sm:flex-none px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm min-h-[44px]">
+                                <i id="icon-s-play" class="fa-solid fa-pause"></i> <span id="lbl-s-play">หยุดชั่วคราว</span>
+                            </button>
+                            <button onclick="resetSpring()" class="flex-grow sm:flex-none px-4 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-xl font-semibold text-sm transition flex items-center justify-center gap-1 min-h-[44px]">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> ตั้งใหม่
+                            </button>
+                        </div>
+
+                        <div class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5 bg-white px-3 py-2.5 rounded-lg border border-slate-200 w-full sm:w-auto justify-center font-sans">
+                            <i class="fa-solid fa-up-down text-teal-500 animate-bounce"></i>
+                            <span>ใช้นิ้วลากวัตถุบนจอสัมผัสเพื่อดึงระยะยืดหรือปล่อยสปริงสั่น</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameters Controller -->
+                <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6 font-sans">
+                    <h3 class="font-bold text-base sm:text-lg text-slate-800 flex items-center gap-2 border-b pb-3 border-slate-100">
+                        <i class="fa-solid fa-sliders text-teal-600"></i> แผงปรับความตึงสัมพัทธ์และอัตราหนืด (Variables Control)
+                    </h3>
+
+                    <div class="grid sm:grid-cols-2 gap-4 sm:gap-6">
+                        <!-- Parameter 1: Spring Constant -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> ค่าคงตัวสปริงกู้คืน (<i>k</i>)
+                                </label>
+                                <span class="bg-sky-50 text-sky-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-sky-100">
+                                    <span id="val-s-k">20</span> N/m
+                                </span>
+                            </div>
+                            <input type="range" id="slide-s-k" min="5" max="80" step="1" value="20" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>5 N/m (อ่อนตัวสูง)</span>
+                                <span>40 N/m</span>
+                                <span>80 N/m (สปริงแข็งตัว)</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter 2: Mass -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span> มวลแขวนสัมพัทธ์ (<i>m</i>)
+                                </label>
+                                <span class="bg-pink-50 text-pink-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-pink-100">
+                                    <span id="val-s-mass">0.50</span> kg
+                                </span>
+                            </div>
+                            <input type="range" id="slide-s-mass" min="0.10" max="2.00" step="0.05" value="0.50" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-pink-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>0.10 kg</span>
+                                <span>1.00 kg</span>
+                                <span>2.00 kg</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter 3: Gravity -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ความเร่งแรงโน้มถ่วงสนามจำลอง (<i>g</i>)
+                                </label>
+                                <span class="bg-emerald-50 text-emerald-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-emerald-100">
+                                    <span id="val-s-gravity">0.00</span> m/s²
+                                </span>
+                            </div>
+                            <input type="range" id="slide-s-gravity" min="0.00" max="20.00" step="0.50" value="0.00" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>0.00 m/s²</span>
+                                <span>9.81 (โลก)</span>
+                                <span>20.00 m/s²</span>
+                            </div>
+                        </div>
+
+                        <!-- Parameter 4: Damping -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-xs sm:text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> สัมประสิทธิ์ความหนืดต้านทาน (<i>b</i>)
+                                </label>
+                                <span class="bg-amber-50 text-amber-700 font-mono font-bold text-[10px] sm:text-xs px-2 py-1 rounded border border-amber-100">
+                                    <span id="val-s-damping">0.000</span> kg/s
+                                </span>
+                            </div>
+                            <input type="range" id="slide-s-damping" min="0" max="0.15" step="0.005" value="0.0" class="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-500 min-h-[30px]">
+                            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                                <span>0.00 (ไม่มีความหนืด)</span>
+                                <span>0.075</span>
+                                <span>0.15 kg/s</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Measurement Tools and Quick Log -->
+            <div class="space-y-4 md:space-y-6">
+                <!-- Smart Stopwatch Widget for Spring -->
+                <div class="bg-gradient-to-br from-teal-950 to-slate-900 text-white p-5 md:p-6 rounded-2xl shadow-lg border border-teal-800 font-sans">
+                    <h4 class="font-bold text-sm tracking-wider uppercase text-teal-300 flex items-center gap-1.5 mb-4">
+                        <i class="fa-solid fa-stopwatch text-teal-400"></i> นาฬิกาจับเวลาสปริงสากล
+                    </h4>
+                    
+                    <div class="text-center py-4 bg-black/40 rounded-xl mb-4 border border-slate-800">
+                        <span id="stopwatch-display-s" class="font-mono text-3xl sm:text-4xl font-extrabold tracking-widest text-emerald-400">00:00.00</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 mb-4">
+                        <button onclick="controlStopwatchS('start')" id="btn-sw-start-s" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-3 rounded-lg text-xs font-bold transition min-h-[44px]">เริ่ม</button>
+                        <button onclick="controlStopwatchS('stop')" id="btn-sw-stop-s" class="bg-red-600 hover:bg-red-700 text-white py-2.5 px-3 rounded-lg text-xs font-bold transition min-h-[44px]">หยุด</button>
+                        <button onclick="controlStopwatchS('reset')" class="bg-slate-700 hover:bg-slate-600 text-white py-2.5 px-3 rounded-lg text-xs font-semibold transition min-h-[44px]">ล้าง</button>
+                    </div>
+
+                    <!-- Lap memory for counting spring cycle periods -->
+                    <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 min-h-[90px] max-h-[120px] overflow-y-auto">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-bold border-b border-slate-800 pb-1 mb-1.5 uppercase font-sans">
+                            <span>ครั้งที่ (Lap)</span>
+                            <span>ช่วงเวลารวม (<i>t</i> : วินาที)</span>
+                        </div>
+                        <div id="sw-laps-container-s" class="space-y-1 text-xs font-mono font-sans">
+                            <p class="text-slate-500 italic text-center py-4 text-[11px] font-sans">ยังไม่มีการกดยึดเวลาคาบ</p>
+                        </div>
+                        <div class="mt-2 text-right">
+                            <button onclick="lapStopwatchS()" class="text-[10px] text-teal-300 hover:text-white underline min-h-[30px] inline-block"><i class="fa-solid fa-plus-circle"></i> ดึงเวลารวมเข้าตารางคำนวณ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Professional Period Calculator for Spring -->
+                <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-sm border border-slate-800 space-y-4 font-sans">
+                    <h4 class="font-bold text-sm text-teal-400 flex items-center gap-1.5 border-b border-slate-800 pb-2">
+                        <i class="fa-solid fa-calculator"></i> เครื่องมือช่วยคำนวณคาบเฉลี่ยสปริง
+                    </h4>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="text-slate-400 block mb-1">เวลารวม (<i>t</i>: วินาที):</label>
+                            <input type="number" id="calc-s-time" step="0.01" value="0.00" class="w-full bg-slate-800 border border-slate-700 text-white rounded p-2 text-center font-mono min-h-[40px]">
+                        </div>
+                        <div>
+                            <label class="text-slate-400 block mb-1">จำนวนรอบ (<i>n</i>: รอบ):</label>
+                            <input type="number" id="calc-s-cycles" min="1" value="10" class="w-full bg-slate-800 border border-slate-700 text-white rounded p-2 text-center font-mono min-h-[40px]">
+                        </div>
+                    </div>
+                    <div class="bg-black/30 p-2 rounded-xl text-center border border-slate-800">
+                        <div class="text-[10px] text-slate-400">เฉลี่ย <i>T</i><sub>meas</sub> = <i>t</i>/<i>n</i></div>
+                        <div class="text-lg font-bold text-emerald-400 font-mono"><span id="calc-s-result">0.00</span> s</div>
+                    </div>
+                    <button onclick="applyPeriodToReport('spring')" class="w-full bg-teal-600 hover:bg-teal-700 py-2.5 rounded-lg text-xs font-bold transition min-h-[44px]">
+                        <i class="fa-solid fa-arrow-down"></i> ดึงค่าคาบไปยังฟอร์มบันทึกผล
+                    </button>
+                </div>
+
+                <!-- Live Motion Plotter for Spring -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 font-sans">
+                    <h4 class="font-bold text-sm text-slate-800 flex items-center gap-1.5 mb-3">
+                        <i class="fa-solid fa-chart-line text-teal-600"></i> กราฟสัญญาณสั่นสปริง (<i>x</i> - <i>t</i>)
+                    </h4>
+                    <div class="bg-slate-50 rounded-xl h-36 border border-slate-100 p-2">
+                        <canvas id="springGraphCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <p class="text-[9px] text-slate-400 italic text-center mt-2">แสดงทิศทางคลื่นและแรงสั่นสัมพัทธ์</p>
+                </div>
+
+                <!-- Add to Data Report Form -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 font-sans">
+                    <h4 class="font-bold text-sm text-slate-800 flex items-center gap-2 border-b pb-2 border-slate-100">
+                        <i class="fa-solid fa-folder-plus text-emerald-600"></i> บันทึกข้อมูลส่งตารางที่ 2
+                    </h4>
+                    
+                    <div class="space-y-2 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-slate-500 font-bold block mb-1">คาบสั่นที่ได้ (<i>T</i><sub>meas</sub>):</label>
+                                <input type="number" id="inp-s-measured" step="0.001" class="w-full border border-slate-200 rounded p-2 font-mono text-center bg-slate-50 focus:bg-white text-slate-800 font-bold min-h-[40px]" placeholder="0.00">
+                            </div>
+                            <div>
+                                <label class="text-slate-500 block mb-1">ครั้งการทดลอง:</label>
+                                <input type="text" id="inp-s-testname" class="w-full border border-slate-200 rounded p-2 text-center text-slate-800 font-mono min-h-[40px]" placeholder="ชุดที่ 1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="saveSpringData()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm min-h-[44px]">
+                        <i class="fa-solid fa-floppy-disk"></i> ส่งข้อมูลไปหน้าบันทึกรายงาน
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: EXPERIMENT REPORT ==================== -->
+        <section id="tab-report" class="tab-content hidden space-y-6">
+            <div class="bg-white p-4 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <div class="border-b border-slate-200 pb-4 mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Lab Report</span>
+                        <h2 class="text-2xl font-bold text-slate-800 mt-1 font-sans">สมุดบันทึกและรายงานผลการทดลองทางวิทยาศาสตร์</h2>
+                        <p class="text-slate-500 text-xs font-sans">เปรียบเทียบค่าพารามิเตอร์คาบเวลาจำลองจริงกับแบบคาบเวลาคำนวณเชิงทฤษฎี</p>
+                    </div>
+                    <div class="flex gap-2 no-print font-sans w-full md:w-auto">
+                        <button onclick="clearAllReports()" class="flex-grow md:flex-none text-red-600 hover:text-white border border-red-200 hover:bg-red-600 px-4 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 min-h-[44px]">
+                            <i class="fa-solid fa-trash"></i> ล้างข้อมูลทั้งหมด
+                        </button>
+                        <button onclick="window.print()" class="flex-grow md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm min-h-[44px]">
+                            <i class="fa-solid fa-print"></i> พิมพ์ / สั่งพิมพ์ (PDF)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Student Info Form -->
+                <div class="grid sm:grid-cols-3 gap-4 mb-8 bg-slate-50 p-4 rounded-xl border border-slate-200/60 font-sans">
+                    <div>
+                        <label class="block text-xs text-slate-500 font-bold uppercase mb-1">ชื่อ-นามสกุล ผู้ทำการทดลอง</label>
+                        <input type="text" id="rep-student-name" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm text-slate-800 min-h-[44px]" placeholder="ระบุชื่อผู้ปฏิบัติการ">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 font-bold uppercase mb-1">ชั้นเรียน / แผนกวิชา / สังกัด</label>
+                        <input type="text" id="rep-student-class" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm text-slate-800 min-h-[44px]" placeholder="ม.5 ห้องฟิสิกส์">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 font-bold uppercase mb-1">วันที่ทำการทดลอง</label>
+                        <input type="date" id="rep-student-date" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm text-slate-800 min-h-[44px]">
+                    </div>
+                </div>
+
+                <!-- Table 1: Pendulum Report -->
+                <div class="space-y-3 mb-8 font-sans">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+                        <i class="fa-solid fa-table text-indigo-600"></i> ตารางบันทึกผลที่ 1: การแกว่งลูกตุ้มอย่างง่าย (Simple Pendulum)
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-sm text-left min-w-[600px]">
+                            <thead class="bg-slate-50 text-slate-700 text-xs uppercase font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3 text-center">รหัสผลทดสอบ</th>
+                                    <th class="p-3 text-center">ความยาว <i>L</i> (m)</th>
+                                    <th class="p-3 text-center">มวล <i>m</i> (kg)</th>
+                                    <th class="p-3 text-center">ความเร่ง <i>g</i> (m/s²)</th>
+                                    <th class="p-3 text-center bg-indigo-50/50">คาบที่วัดได้ <i>T</i><sub>meas</sub> (s)</th>
+                                    <th class="p-3 text-center bg-amber-50/50">คาบทฤษฎี <i>T</i><sub>theo</sub> (s)</th>
+                                    <th class="p-3 text-center">ความคลาดเคลื่อนร้อยละ (%)</th>
+                                    <th class="p-3 text-center no-print">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-body-pendulum" class="divide-y divide-slate-100 font-mono">
+                                <!-- Dynamically Inserted -->
+                                <tr>
+                                    <td colspan="8" class="p-6 text-center text-slate-400 italic font-sans text-xs">ยังไม่มีข้อมูลบันทึกสำหรับการทดลองลูกตุ้มอย่างง่าย</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Table 2: Spring Report -->
+                <div class="space-y-3 mb-8 font-sans">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2 text-base">
+                        <i class="fa-solid fa-table text-teal-600"></i> ตารางบันทึกผลที่ 2: การสั่นของมวลติดปลายสปริง (Mass on Spring)
+                    </h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-sm text-left min-w-[600px]">
+                            <thead class="bg-slate-50 text-slate-700 text-xs uppercase font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3 text-center">รหัสผลทดสอบ</th>
+                                    <th class="p-3 text-center">ค่าคงตัวสปริง <i>k</i> (N/m)</th>
+                                    <th class="p-3 text-center">มวล <i>m</i> (kg)</th>
+                                    <th class="p-3 text-center">ความเร่ง <i>g</i> (m/s²)</th>
+                                    <th class="p-3 text-center bg-teal-50/50">คาบที่วัดได้ <i>T</i><sub>meas</sub> (s)</th>
+                                    <th class="p-3 text-center bg-amber-50/50">คาบทฤษฎี <i>T</i><sub>theo</sub> (s)</th>
+                                    <th class="p-3 text-center">ความคลาดเคลื่อนร้อยละ (%)</th>
+                                    <th class="p-3 text-center no-print">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbl-body-spring" class="divide-y divide-slate-100 font-mono">
+                                <!-- Dynamically Inserted -->
+                                <tr>
+                                    <td colspan="8" class="p-6 text-center text-slate-400 italic font-sans text-xs">ยังไม่มีข้อมูลบันทึกสำหรับการทดลองมวลติดปลายสปริง</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Scientific Analysis & Discussion Area -->
+                <div class="mt-8 space-y-4 font-sans">
+                    <h3 class="font-bold text-slate-800 text-lg border-b pb-2 border-slate-100 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-fancy text-indigo-600"></i> อภิปรายและวิเคราะห์สรุปผล (Scientific Discussion)
+                    </h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-slate-500 uppercase">อภิปรายผลการทดลองเชิงทฤษฎีลูกตุ้มอย่างง่าย:</label>
+                            <textarea id="discussion-pendulum" rows="4" class="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none font-sans" placeholder="วิเคราะห์และสรุป: เช่น จากสมการ T แปรผันตรงกับรากที่สองของความยาวเชือก L ส่งผลให้เมื่อขยายความยาวเชือกจะส่งผลให้คาบสั่นมีเวลานานขึ้น และการเพิ่มมวลไม่มีผลกระทบต่อคาบสั่นอย่างมีนัยสำคัญ..."></textarea>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-bold text-slate-500 uppercase">อภิปรายผลการทดลองเชิงทฤษฎีมวลติดปลายสปริง:</label>
+                            <textarea id="discussion-spring" rows="4" class="w-full border border-slate-200 rounded-xl p-3 text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none font-sans" placeholder="วิเคราะห์และสรุป: เช่น คาบการสั่นสปริงแปรผันตรงกับรากที่สองของมวล m และแปรผกผันกับรากที่สองของ k ค่าโน้มถ่วงจำลอง g เพียงส่งผลขยับจุดพิกัดสมดุลกลเลื่อนล่างลงมา แต่ไม่มีผลต่อคาบเวลาของการสั่นตามกฎธรรมชาติ..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-center text-xs py-4 border-t border-slate-800 mt-auto no-print font-sans">
+        <p>© 2026 Virtual Physics Laboratory. ได้รับการตรวจสอบและคำนวณเชิงฟิสิกส์ตามระบบมาตรฐานสากล SI Units</p>
+    </footer>
+
+    <!-- Custom Toast Notification System -->
+    <div id="toast" class="fixed bottom-6 left-6 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs flex items-center gap-2.5 translate-y-12 opacity-0 pointer-events-none transition-all duration-300 z-50 font-sans">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message">ความสำเร็จ</span>
+    </div>
+
+    <!-- ==================== PHYSICS & APP JS LOGIC ==================== -->
+    <script>
+        // Global variables for canvases and physics constants
+        let pPivotX = 0;
+        let pPivotY = 40;
+        let sPivotX = 0;
+        let sPivotY = 40;
+
+        // Tab system control
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 hover:bg-indigo-800 text-indigo-100 flex items-center gap-2 text-sm min-h-[44px]";
+            });
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                if(tabId === 'exp2') {
+                    activeBtn.className = "nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 bg-teal-700 text-white font-semibold flex items-center gap-2 text-sm min-h-[44px] shadow-inner";
+                } else {
+                    activeBtn.className = "nav-btn px-4 py-2.5 rounded-lg transition-all duration-300 bg-indigo-800 text-white font-semibold flex items-center gap-2 text-sm min-h-[44px] shadow-inner";
+                }
+            }
+
+            // Fix for invisible canvases when tab is first loaded
+            // Delay slightly to ensure browser has updated CSS layout (tab is display:block)
+            setTimeout(resizeCanvases, 60);
+        }
+
+        // Set date to current day by default
+        document.getElementById('rep-student-date').valueAsDate = new Date();
+
+        // System Toasts
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const msgSpan = document.getElementById('toast-message');
+            msgSpan.innerText = message;
+            
+            const icon = toast.querySelector('i');
+            if (isSuccess) {
+                icon.className = "fa-solid fa-circle-check text-emerald-400 text-base";
+            } else {
+                icon.className = "fa-solid fa-circle-exclamation text-amber-400 text-base";
+            }
+
+            toast.classList.remove('translate-y-12', 'opacity-0', 'pointer-events-none');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-12', 'opacity-0', 'pointer-events-none');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        // Database structures (Stored in RAM)
+        let pendulumReportData = [];
+        let springReportData = [];
+
+        // ==================== STOPWATCH LOGIC ====================
+        let stopwatchTimer = null;
+        let stopwatchStart = 0;
+        let stopwatchElapsed = 0;
+        let stopwatchRunning = false;
+        let pLaps = [];
+
+        function controlStopwatch(action) {
+            const display = document.getElementById('stopwatch-display');
+            if (action === 'start' && !stopwatchRunning) {
+                stopwatchStart = Date.now() - stopwatchElapsed;
+                stopwatchTimer = setInterval(updateStopwatchDisplay, 10);
+                stopwatchRunning = true;
+                document.getElementById('btn-sw-start').classList.add('bg-emerald-800');
+            } else if (action === 'stop' && stopwatchRunning) {
+                clearInterval(stopwatchTimer);
+                stopwatchElapsed = Date.now() - stopwatchStart;
+                stopwatchRunning = false;
+                document.getElementById('btn-sw-start').classList.remove('bg-emerald-800');
+            } else if (action === 'reset') {
+                clearInterval(stopwatchTimer);
+                stopwatchElapsed = 0;
+                stopwatchRunning = false;
+                pLaps = [];
+                display.innerText = "00:00.00";
+                document.getElementById('sw-laps-container').innerHTML = `<p class="text-slate-500 italic text-center py-4 text-[11px] font-sans">ยังไม่มีการกดยึดเวลาคาบ</p>`;
+                document.getElementById('btn-sw-start').classList.remove('bg-emerald-800');
+                document.getElementById('calc-p-time').value = "0.00";
+            }
+        }
+
+        // Period calculator event listeners and trigger
+        function calculatePeriod(type) {
+            if (type === 'pendulum') {
+                const totalTime = parseFloat(document.getElementById('calc-p-time').value) || 0;
+                const cycles = parseInt(document.getElementById('calc-p-cycles').value) || 1;
+                const result = totalTime / (cycles > 0 ? cycles : 1);
+                document.getElementById('calc-p-result').innerText = result.toFixed(3);
+            } else if (type === 'spring') {
+                const totalTime = parseFloat(document.getElementById('calc-s-time').value) || 0;
+                const cycles = parseInt(document.getElementById('calc-s-cycles').value) || 1;
+                const result = totalTime / (cycles > 0 ? cycles : 1);
+                document.getElementById('calc-s-result').innerText = result.toFixed(3);
+            }
+        }
+
+        function updateStopwatchDisplay() {
+            const time = stopwatchRunning ? (Date.now() - stopwatchStart) : stopwatchElapsed;
+            const ms = Math.floor((time % 1000) / 10);
+            const sec = Math.floor((time / 1000) % 60);
+            const min = Math.floor((time / 60000) % 60);
+            document.getElementById('stopwatch-display').innerText = 
+                `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}.${ms.toString().padStart(2, '0')}`;
+        }
+
+        function lapStopwatch() {
+            const time = stopwatchRunning ? (Date.now() - stopwatchStart) : stopwatchElapsed;
+            const secFloat = time / 1000;
+            pLaps.push(secFloat);
+            
+            const container = document.getElementById('sw-laps-container');
+            if (pLaps.length === 1) container.innerHTML = "";
+            
+            const div = document.createElement('div');
+            div.className = "flex justify-between border-b border-slate-800/40 py-1";
+            div.innerHTML = `<span>บันทึกส่วนที่ ${pLaps.length}</span><span class="text-amber-300 font-bold">${secFloat.toFixed(2)} วินาที</span>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+
+            // Send value to period calculator
+            document.getElementById('calc-p-time').value = secFloat.toFixed(2);
+            calculatePeriod('pendulum');
+        }
+
+        // ==================== STOPWATCH LOGIC FOR SPRING ====================
+        let sStopwatchTimer = null;
+        let sStopwatchStart = 0;
+        let sStopwatchElapsed = 0;
+        let sStopwatchRunning = false;
+        let sLaps = [];
+
+        function controlStopwatchS(action) {
+            const display = document.getElementById('stopwatch-display-s');
+            if (action === 'start' && !sStopwatchRunning) {
+                sStopwatchStart = Date.now() - sStopwatchElapsed;
+                sStopwatchTimer = setInterval(updateStopwatchDisplayS, 10);
+                sStopwatchRunning = true;
+                document.getElementById('btn-sw-start-s').classList.add('bg-emerald-800');
+            } else if (action === 'stop' && sStopwatchRunning) {
+                clearInterval(sStopwatchTimer);
+                sStopwatchElapsed = Date.now() - sStopwatchStart;
+                sStopwatchRunning = false;
+                document.getElementById('btn-sw-start-s').classList.remove('bg-emerald-800');
+            } else if (action === 'reset') {
+                clearInterval(sStopwatchTimer);
+                sStopwatchElapsed = 0;
+                sStopwatchRunning = false;
+                sLaps = [];
+                display.innerText = "00:00.00";
+                document.getElementById('sw-laps-container-s').innerHTML = `<p class="text-slate-500 italic text-center py-4 text-[11px] font-sans">ยังไม่มีการกดยึดเวลาคาบ</p>`;
+                document.getElementById('btn-sw-start-s').classList.remove('bg-emerald-800');
+                document.getElementById('calc-s-time').value = "0.00";
+            }
+        }
+
+        function updateStopwatchDisplayS() {
+            const time = sStopwatchRunning ? (Date.now() - sStopwatchStart) : sStopwatchElapsed;
+            const ms = Math.floor((time % 1000) / 10);
+            const sec = Math.floor((time / 1000) % 60);
+            const min = Math.floor((time / 60000) % 60);
+            document.getElementById('stopwatch-display-s').innerText = 
+                `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}.${ms.toString().padStart(2, '0')}`;
+        }
+
+        function lapStopwatchS() {
+            const time = sStopwatchRunning ? (Date.now() - sStopwatchStart) : sStopwatchElapsed;
+            const secFloat = time / 1000;
+            sLaps.push(secFloat);
+            
+            const container = document.getElementById('sw-laps-container-s');
+            if (sLaps.length === 1) container.innerHTML = "";
+            
+            const div = document.createElement('div');
+            div.className = "flex justify-between border-b border-slate-800/40 py-1";
+            div.innerHTML = `<span>บันทึกส่วนที่ ${sLaps.length}</span><span class="text-teal-300 font-bold">${secFloat.toFixed(2)} วินาที</span>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+
+            // Send value to period calculator
+            document.getElementById('calc-s-time').value = secFloat.toFixed(2);
+            calculatePeriod('spring');
+        }
+
+        document.getElementById('calc-p-time').addEventListener('input', () => calculatePeriod('pendulum'));
+        document.getElementById('calc-p-cycles').addEventListener('input', () => calculatePeriod('pendulum'));
+        document.getElementById('calc-s-time').addEventListener('input', () => calculatePeriod('spring'));
+        document.getElementById('calc-s-cycles').addEventListener('input', () => calculatePeriod('spring'));
+
+        function applyPeriodToReport(type) {
+            calculatePeriod(type);
+            if (type === 'pendulum') {
+                const result = document.getElementById('calc-p-result').innerText;
+                document.getElementById('inp-p-measured').value = result;
+                showToast("ดึงค่าคาบวัดเฉลี่ยลูกตุ้มลงฟอร์มเรียบร้อย");
+            } else {
+                const result = document.getElementById('calc-s-result').innerText;
+                document.getElementById('inp-s-measured').value = result;
+                showToast("ดึงค่าคาบวัดเฉลี่ยสปริงลงฟอร์มเรียบร้อย");
+            }
+        }
+
+        // ==================== PHYSICS ENGINE 1: SIMPLE PENDULUM ====================
+        const pCanvas = document.getElementById('pendulumCanvas');
+        const pCtx = pCanvas.getContext('2d');
+        const pGraphCanvas = document.getElementById('pendulumGraphCanvas');
+        const pGraphCtx = pGraphCanvas.getContext('2d');
+
+        // State parameters
+        let pLength = 1.0;  // L (m)
+        let pMass = 0.5;    // m (kg)
+        let pGravity = 9.81;// g (m/s^2)
+        let pDamping = 0.0; // Air resistance coefficient b (kg/s)
+        
+        // Dynamic simulation state variables
+        let pTheta = 0.20;  // Initial angle in radians (approx 11.5 deg)
+        let pOmega = 0.0;   // Angular velocity (rad/s)
+        let pAlpha = 0.0;   // Angular acceleration (rad/s^2)
+        let pScale = 150;   // 1m = 150px
+        let isPendulumRunning = true;
+        let showPendulumGrid = true;
+        let isDraggingPendulum = false;
+
+        // Graph data queue
+        let pAngleHistory = [];
+        const maxGraphPoints = 120;
+
+        function resizeCanvases() {
+            // Read active client sizes robustly
+            if (pCanvas && pCanvas.parentElement && pCanvas.parentElement.clientWidth > 0) {
+                pCanvas.width = pCanvas.parentElement.clientWidth;
+                pCanvas.height = pCanvas.parentElement.clientHeight;
+                pPivotX = pCanvas.width / 2;
+            }
+            if (pGraphCanvas && pGraphCanvas.parentElement && pGraphCanvas.parentElement.clientWidth > 0) {
+                pGraphCanvas.width = pGraphCanvas.parentElement.clientWidth;
+                pGraphCanvas.height = pGraphCanvas.parentElement.clientHeight;
+            }
+            if (sCanvas && sCanvas.parentElement && sCanvas.parentElement.clientWidth > 0) {
+                sCanvas.width = sCanvas.parentElement.clientWidth;
+                sCanvas.height = sCanvas.parentElement.clientHeight;
+                sPivotX = sCanvas.width / 2;
+            }
+            if (sGraphCanvas && sGraphCanvas.parentElement && sGraphCanvas.parentElement.clientWidth > 0) {
+                sGraphCanvas.width = sGraphCanvas.parentElement.clientWidth;
+                sGraphCanvas.height = sGraphCanvas.parentElement.clientHeight;
+            }
+        }
+
+        // Controllers listeners
+        document.getElementById('slide-p-length').addEventListener('input', (e) => {
+            pLength = parseFloat(e.target.value);
+            document.getElementById('val-p-length').innerText = pLength.toFixed(2);
+        });
+        document.getElementById('slide-p-mass').addEventListener('input', (e) => {
+            pMass = parseFloat(e.target.value);
+            document.getElementById('val-p-mass').innerText = pMass.toFixed(2);
+        });
+        document.getElementById('slide-p-gravity').addEventListener('input', (e) => {
+            pGravity = parseFloat(e.target.value);
+            document.getElementById('val-p-gravity').innerText = pGravity.toFixed(2);
+        });
+        document.getElementById('slide-p-damping').addEventListener('input', (e) => {
+            pDamping = parseFloat(e.target.value);
+            document.getElementById('val-p-damping').innerText = pDamping.toFixed(3);
+        });
+
+        function togglePendulumGrid() {
+            showPendulumGrid = !showPendulumGrid;
+            document.getElementById('lbl-p-grid').innerText = showPendulumGrid ? "ซ่อนกริด" : "แสดงกริด";
+        }
+
+        function togglePendulumSimulation() {
+            isPendulumRunning = !isPendulumRunning;
+            document.getElementById('lbl-p-play').innerText = isPendulumRunning ? "หยุดชั่วคราว" : "เล่นต่อ";
+            document.getElementById('icon-p-play').className = isPendulumRunning ? "fa-solid fa-pause" : "fa-solid fa-play";
+        }
+
+        function resetPendulum() {
+            pTheta = 0.20; // reset to 11.5 deg (Safe SHM region)
+            pOmega = 0.0;
+            pAlpha = 0.0;
+            pAngleHistory = [];
+            isPendulumRunning = true;
+            document.getElementById('lbl-p-play').innerText = "หยุดชั่วคราว";
+            document.getElementById('icon-p-play').className = "fa-solid fa-pause";
+            showToast("ตั้งพารามิเตอร์ลูกตุ้มตั้งต้นเพื่อเริ่มวัดใหม่");
+        }
+
+        // Drag Bob logic
+        function getBobCoords() {
+            const bobLengthPx = pLength * pScale;
+            const bobX = pPivotX + bobLengthPx * Math.sin(pTheta);
+            const bobY = pPivotY + bobLengthPx * Math.cos(pTheta);
+            return { x: bobX, y: bobY };
+        }
+
+        // Handle Touch and Mouse Coords mapping uniformly
+        function handleDragInput(clientX, clientY) {
+            const rect = pCanvas.getBoundingClientRect();
+            const mouseX = clientX - rect.left;
+            const mouseY = clientY - rect.top;
+            
+            const dx = mouseX - pPivotX;
+            const dy = mouseY - pPivotY;
+            pTheta = Math.atan2(dx, dy); 
+            
+            // Limit max drag angle to 85 degrees physically
+            if (pTheta > 1.48) pTheta = 1.48;
+            if (pTheta < -1.48) pTheta = -1.48;
+        }
+
+        pCanvas.addEventListener('mousedown', (e) => {
+            const rect = pCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const bob = getBobCoords();
+            
+            // Larger detection radius (bob radius + 30px) for ease of drag on all screens
+            const distance = Math.hypot(mouseX - bob.x, mouseY - bob.y);
+            const bobRad = 15 + (pMass * 8);
+            if (distance < bobRad + 30) {
+                isDraggingPendulum = true;
+                pOmega = 0; 
+            }
+        });
+
+        pCanvas.addEventListener('mousemove', (e) => {
+            if (!isDraggingPendulum) return;
+            handleDragInput(e.clientX, e.clientY);
+        });
+
+        // Robust mobile touch listeners
+        pCanvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                const rect = pCanvas.getBoundingClientRect();
+                const touchX = e.touches[0].clientX - rect.left;
+                const touchY = e.touches[0].clientY - rect.top;
+                const bob = getBobCoords();
+                const distance = Math.hypot(touchX - bob.x, touchY - bob.y);
+                const bobRad = 15 + (pMass * 8);
+                if (distance < bobRad + 40) { // Extremely friendly hitbox for iPad/mobile
+                    isDraggingPendulum = true;
+                    pOmega = 0;
+                    e.preventDefault(); // Block scrolling gesture immediately
+                }
+            }
+        }, { passive: false });
+
+        pCanvas.addEventListener('touchmove', (e) => {
+            if (!isDraggingPendulum || e.touches.length !== 1) return;
+            handleDragInput(e.touches[0].clientX, e.touches[0].clientY);
+            e.preventDefault(); // Avoid scrolling away when adjusting lab pendulum
+        }, { passive: false });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingPendulum = false;
+        });
+        window.addEventListener('touchend', () => {
+            isDraggingPendulum = false;
+        });
+
+        // Integration and rendering loop
+        let pLastTime = performance.now();
+        
+        function pendulumLoop(timestamp) {
+            let dt = (timestamp - pLastTime) / 1000;
+            pLastTime = timestamp;
+
+            if (dt > 0.05) dt = 0.05; // Guard rails
+
+            // 1. Math State Physics Update
+            if (isPendulumRunning && !isDraggingPendulum) {
+                // Newton's Equation of Motion: alpha = -(g/L)*sin(theta) - (b/m)*omega
+                pAlpha = -(pGravity / pLength) * Math.sin(pTheta) - (pDamping / pMass) * pOmega;
+                
+                // Euler-Cromer Integration (Symplectic) preserving energy bounds
+                pOmega += pAlpha * dt;
+                pTheta += pOmega * dt;
+            }
+
+            // UI HUD updates
+            const angleDeg = (pTheta * 180) / Math.PI;
+            document.getElementById('hud-p-angle').innerText = angleDeg.toFixed(1);
+            document.getElementById('hud-p-rad').innerText = pTheta.toFixed(3);
+            
+            // Check SHM warning conditions (< 15 degrees)
+            const warningEl = document.getElementById('hud-p-angle-warning');
+            if (Math.abs(angleDeg) > 15) {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+
+            document.getElementById('hud-p-omega').innerText = pOmega.toFixed(2);
+            document.getElementById('hud-p-length').innerText = pLength.toFixed(2) + " m";
+            document.getElementById('hud-p-mass').innerText = pMass.toFixed(2) + " kg";
+            
+            // Theoretical small angle approximation period
+            const theoreticalPeriod = 2 * Math.PI * Math.sqrt(pLength / pGravity);
+            const theoreticalFreq = 1 / theoreticalPeriod;
+            document.getElementById('hud-p-theory').innerText = theoreticalPeriod.toFixed(2) + " s";
+            document.getElementById('hud-p-freq').innerText = theoreticalFreq.toFixed(2) + " Hz";
+
+            // Energy Calculations
+            const bobH = pLength * (1 - Math.cos(pTheta)); 
+            const ep = pMass * pGravity * bobH; // Ep = mgh
+            const linearVelocity = pOmega * pLength;
+            const ek = 0.5 * pMass * linearVelocity * linearVelocity; // Ek = 0.5 * m * v^2
+            const etotal = ek + ep;
+
+            // Update energy displays
+            document.getElementById('lbl-ek').innerText = ek.toFixed(3) + " J";
+            document.getElementById('lbl-ep').innerText = ep.toFixed(3) + " J";
+            document.getElementById('lbl-etotal').innerText = etotal.toFixed(3) + " J";
+            
+            const maxEnergyScale = Math.max(0.2, etotal * 1.2, pMass * pGravity * (pLength * 0.15));
+            document.getElementById('bar-ek').style.width = Math.min(100, (ek / maxEnergyScale) * 100) + "%";
+            document.getElementById('bar-ep').style.width = Math.min(100, (ep / maxEnergyScale) * 100) + "%";
+
+            // Record graph points
+            if (isPendulumRunning || isDraggingPendulum) {
+                pAngleHistory.push(pTheta);
+                if (pAngleHistory.length > maxGraphPoints) pAngleHistory.shift();
+            }
+
+            // 2. Rendering simulation
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+
+            // Safety check for pivot
+            if (pPivotX === 0) pPivotX = pCanvas.width / 2;
+
+            // Draw grid lines
+            if (showPendulumGrid) {
+                pCtx.strokeStyle = 'rgba(71, 85, 105, 0.15)';
+                pCtx.lineWidth = 1;
+                for (let x = 0; x < pCanvas.width; x += 40) {
+                    pCtx.beginPath(); pCtx.moveTo(x, 0); pCtx.lineTo(x, pCanvas.height); pCtx.stroke();
+                }
+                for (let y = 0; y < pCanvas.height; y += 40) {
+                    pCtx.beginPath(); pCtx.moveTo(0, y); pCtx.lineTo(pCanvas.width, y); pCtx.stroke();
+                }
+                
+                // Draw centerline
+                pCtx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+                pCtx.setLineDash([4, 4]);
+                pCtx.beginPath();
+                pCtx.moveTo(pPivotX, pPivotY);
+                pCtx.lineTo(pPivotX, pCanvas.height - 20);
+                pCtx.stroke();
+                pCtx.setLineDash([]);
+            }
+
+            // Protractor Arc representation
+            pCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            pCtx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+            pCtx.lineWidth = 1.5;
+            pCtx.beginPath();
+            pCtx.arc(pPivotX, pPivotY, 90, 0, Math.PI);
+            pCtx.stroke();
+            pCtx.fill();
+            pCtx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            pCtx.font = '10px monospace';
+            pCtx.textAlign = 'center';
+            pCtx.fillText("0° (สมดุล)", pPivotX, pPivotY + 105);
+            pCtx.fillText("-15°", pPivotX - 23, pPivotY + 100);
+            pCtx.fillText("+15°", pPivotX + 23, pPivotY + 100);
+
+            // Pendulum coordinate vector
+            const bob = getBobCoords();
+
+            // Draw Thread
+            pCtx.strokeStyle = '#cbd5e1';
+            pCtx.lineWidth = 2.5;
+            pCtx.beginPath();
+            pCtx.moveTo(pPivotX, pPivotY);
+            pCtx.lineTo(bob.x, bob.y);
+            pCtx.stroke();
+
+            // Draw Support Axis Pin
+            pCtx.fillStyle = '#94a3b8';
+            pCtx.beginPath();
+            pCtx.arc(pPivotX, pPivotY, 6, 0, 2 * Math.PI);
+            pCtx.fill();
+            pCtx.strokeStyle = '#475569';
+            pCtx.lineWidth = 2;
+            pCtx.stroke();
+
+            // Draw Bob
+            pCtx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+            pCtx.shadowBlur = 6;
+            pCtx.shadowOffsetY = 3;
+            const bobRad = 15 + (pMass * 8);
+            const gradient = pCtx.createRadialGradient(bob.x - bobRad/3, bob.y - bobRad/3, 1, bob.x, bob.y, bobRad);
+            gradient.addColorStop(0, '#f472b6'); // pink-400
+            gradient.addColorStop(1, '#be185d'); // pink-700
+            pCtx.fillStyle = gradient;
+            pCtx.beginPath();
+            pCtx.arc(bob.x, bob.y, bobRad, 0, 2 * Math.PI);
+            pCtx.fill();
+            pCtx.strokeStyle = '#fce7f3';
+            pCtx.lineWidth = 1.5;
+            pCtx.stroke();
+            
+            // Draw speed vector line
+            if (Math.abs(pOmega) > 0.05) {
+                pCtx.strokeStyle = '#38bdf8';
+                pCtx.lineWidth = 3;
+                pCtx.beginPath();
+                // Velocity is orthogonal to pendulum rod
+                const velScale = 15;
+                const vX = -pOmega * velScale * Math.cos(pTheta);
+                const vY = pOmega * velScale * Math.sin(pTheta);
+                pCtx.moveTo(bob.x, bob.y);
+                pCtx.lineTo(bob.x + vX, bob.y + vY);
+                pCtx.stroke();
+            }
+
+            pCtx.shadowBlur = 0;
+            pCtx.shadowOffsetY = 0; // Reset shadows
+
+            // Real-time graph render
+            drawPendulumGraph();
+
+            requestAnimationFrame(pendulumLoop);
+        }
+
+        function drawPendulumGraph() {
+            pGraphCtx.clearRect(0, 0, pGraphCanvas.width, pGraphCanvas.height);
+            pGraphCtx.fillStyle = '#0f172a';
+            pGraphCtx.fillRect(0, 0, pGraphCanvas.width, pGraphCanvas.height);
+
+            // Base zero line
+            pGraphCtx.strokeStyle = '#334155';
+            pGraphCtx.lineWidth = 1;
+            const midY = pGraphCanvas.height / 2;
+            pGraphCtx.beginPath();
+            pGraphCtx.moveTo(0, midY);
+            pGraphCtx.lineTo(pGraphCanvas.width, midY);
+            pGraphCtx.stroke();
+
+            if (pAngleHistory.length < 2) return;
+
+            // Plot wave line
+            pGraphCtx.strokeStyle = '#db2777'; 
+            pGraphCtx.lineWidth = 2;
+            pGraphCtx.beginPath();
+            
+            const stepX = pGraphCanvas.width / maxGraphPoints;
+            const maxAngleScale = 0.5; // Scale ratio (~30 deg)
+            
+            for (let i = 0; i < pAngleHistory.length; i++) {
+                const x = i * stepX;
+                const y = midY - (pAngleHistory[i] / maxAngleScale) * (pGraphCanvas.height / 2.2);
+                if (i === 0) {
+                    pGraphCtx.moveTo(x, y);
+                } else {
+                    pGraphCtx.lineTo(x, y);
+                }
+            }
+            pGraphCtx.stroke();
+        }
+
+
+        // ==================== PHYSICS ENGINE 2: MASS ON SPRING ====================
+        const sCanvas = document.getElementById('springCanvas');
+        const sCtx = sCanvas.getContext('2d');
+        const sGraphCanvas = document.getElementById('springGraphCanvas');
+        const sGraphCtx = sGraphCanvas.getContext('2d');
+
+        // Spring system parameters
+        let sK = 20.0;       // k (N/m)
+        let sMass = 0.5;    // m (kg)
+        let sGravity = 0.0; // g (m/s^2)
+        let sDamping = 0.0; // Air damping constant b (kg/s)
+
+        // Kinematic variables
+        let sY = 0.4;       // Displacement relative to spring natural rest position (m)
+        let sVelocity = 0.0;// v (m/s)
+        let sAccel = 0.0;   // a (m/s^2)
+        let sScale = 180;   // 1m = 180px
+        let isSpringRunning = true;
+        let showSpringGrid = true;
+        let isDraggingSpring = false;
+
+        let sHistory = [];
+
+        // Controllers listeners
+        document.getElementById('slide-s-k').addEventListener('input', (e) => {
+            sK = parseFloat(e.target.value);
+            document.getElementById('val-s-k').innerText = sK;
+        });
+        document.getElementById('slide-s-mass').addEventListener('input', (e) => {
+            sMass = parseFloat(e.target.value);
+            document.getElementById('val-s-mass').innerText = sMass.toFixed(2);
+        });
+        document.getElementById('slide-s-gravity').addEventListener('input', (e) => {
+            sGravity = parseFloat(e.target.value);
+            document.getElementById('val-s-gravity').innerText = sGravity.toFixed(2);
+        });
+        document.getElementById('slide-s-damping').addEventListener('input', (e) => {
+            sDamping = parseFloat(e.target.value);
+            document.getElementById('val-s-damping').innerText = sDamping.toFixed(3);
+        });
+
+        function toggleSpringGrid() {
+            showSpringGrid = !showSpringGrid;
+            document.getElementById('lbl-s-grid').innerText = showSpringGrid ? "ซ่อนกริด" : "แสดงกริด";
+        }
+
+        function toggleSpringSimulation() {
+            isSpringRunning = !isSpringRunning;
+            document.getElementById('lbl-s-play').innerText = isSpringRunning ? "หยุดชั่วคราว" : "เล่นต่อ";
+            document.getElementById('icon-s-play').className = isSpringRunning ? "fa-solid fa-pause" : "fa-solid fa-play";
+        }
+
+        function resetSpring() {
+            sY = 0.4; // reset displacement
+            sVelocity = 0;
+            sAccel = 0;
+            sHistory = [];
+            isSpringRunning = true;
+            document.getElementById('lbl-s-play').innerText = "หยุดชั่วคราว";
+            document.getElementById('icon-s-play').className = "fa-solid fa-pause";
+            showToast("รีเซ็ตระบบพารามิเตอร์การสั่นมวลสปริงสำเร็จ");
+        }
+
+        function getSpringBobY() {
+            const restLength = 180; 
+            return sPivotY + restLength + (sY * sScale);
+        }
+
+        function handleSpringDrag(clientY) {
+            const rect = sCanvas.getBoundingClientRect();
+            const mouseY = clientY - rect.top;
+            
+            const restLength = 180;
+            sY = (mouseY - sPivotY - restLength) / sScale;
+            
+            // Dynamic bounds
+            if (sY < -0.8) sY = -0.8;
+            if (sY > 0.8) sY = 0.8;
+        }
+
+        sCanvas.addEventListener('mousedown', (e) => {
+            const rect = sCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const bobY = getSpringBobY();
+            const bobX = sPivotX;
+
+            const bobRad = 20 + (sMass * 8);
+            const distance = Math.hypot(mouseX - bobX, mouseY - bobY);
+            if (distance < bobRad + 30) { // Large friendly hitbox
+                isDraggingSpring = true;
+                sVelocity = 0; 
+            }
+        });
+
+        sCanvas.addEventListener('mousemove', (e) => {
+            if (!isDraggingSpring) return;
+            handleSpringDrag(e.clientY);
+        });
+
+        // Touch supports for Spring
+        sCanvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                const rect = sCanvas.getBoundingClientRect();
+                const touchX = e.touches[0].clientX - rect.left;
+                const touchY = e.touches[0].clientY - rect.top;
+                const bobY = getSpringBobY();
+                const bobX = sPivotX;
+                const bobRad = 20 + (sMass * 8);
+                const distance = Math.hypot(touchX - bobX, touchY - bobY);
+                if (distance < bobRad + 40) { // Large touch area for fingers
+                    isDraggingSpring = true;
+                    sVelocity = 0;
+                    e.preventDefault(); // Disable gesture scroll
+                }
+            }
+        }, { passive: false });
+
+        sCanvas.addEventListener('touchmove', (e) => {
+            if (!isDraggingSpring || e.touches.length !== 1) return;
+            handleSpringDrag(e.touches[0].clientY);
+            e.preventDefault(); // Stop mobile window scroll while pulling spring
+        }, { passive: false });
+
+        window.addEventListener('mouseup', () => {
+            isDraggingSpring = false;
+        });
+        window.addEventListener('touchend', () => {
+            isDraggingSpring = false;
+        });
+
+        let sLastTime = performance.now();
+
+        function springLoop(timestamp) {
+            let dt = (timestamp - sLastTime) / 1000;
+            sLastTime = timestamp;
+
+            if (dt > 0.05) dt = 0.05;
+
+            // 1. Calculate Equilibrium Point scientifically
+            // At equilibrium: F_spring + F_gravity = 0 => -k*y_eq + m*g = 0 => y_eq = m*g / k
+            const y_eq = (sGravity > 0) ? (sMass * sGravity) / sK : 0.0;
+            const x = sY - y_eq; // Displacement from the equilibrium position
+
+            // 2. Physics updates
+            if (isSpringRunning && !isDraggingSpring) {
+                // Newton's Second Law: F_net = -k*y + m*g - b*v
+                const springForce = -sK * sY;
+                const gravitationalForce = sMass * sGravity;
+                const dampingForce = -sDamping * sVelocity;
+                const netForce = springForce + gravitationalForce + dampingForce;
+
+                sAccel = netForce / sMass;
+                sVelocity += sAccel * dt;
+                sY += sVelocity * dt;
+            }
+
+            // HUD data update
+            document.getElementById('hud-s-y').innerText = x.toFixed(2);
+            document.getElementById('hud-s-v').innerText = sVelocity.toFixed(2);
+            document.getElementById('hud-s-k').innerText = sK;
+            document.getElementById('hud-s-mass').innerText = sMass.toFixed(2);
+            
+            const sPeriodTheo = 2 * Math.PI * Math.sqrt(sMass / sK);
+            const sFreqTheo = 1 / sPeriodTheo;
+            document.getElementById('hud-s-theory').innerText = sPeriodTheo.toFixed(2) + " s";
+            document.getElementById('hud-s-freq').innerText = sFreqTheo.toFixed(2) + " Hz";
+
+            // Energy calculations relative to equilibrium point
+            // For harmonic oscillator under gravity, relative to equilibrium, potential energy is U = 0.5 * k * x^2
+            const ek = 0.5 * sMass * sVelocity * sVelocity;
+            const eps = 0.5 * sK * x * x; 
+            const etotal = ek + eps;
+
+            document.getElementById('lbl-s-ek').innerText = ek.toFixed(3) + " J";
+            document.getElementById('lbl-s-eps').innerText = eps.toFixed(3) + " J";
+            document.getElementById('lbl-s-etotal').innerText = etotal.toFixed(3) + " J";
+
+            const maxEnergyScale = Math.max(0.2, etotal * 1.2, 0.5 * sK * 0.25 * 0.25);
+            document.getElementById('bar-s-ek').style.width = Math.min(100, (ek / maxEnergyScale) * 100) + "%";
+            document.getElementById('bar-s-eps').style.width = Math.min(100, (eps / maxEnergyScale) * 100) + "%";
+
+            // Push state records to graph
+            if (isSpringRunning || isDraggingSpring) {
+                sHistory.push(x);
+                if (sHistory.length > maxGraphPoints) sHistory.shift();
+            }
+
+            // 3. Render visualization
+            sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+            
+            if (sPivotX === 0) sPivotX = sCanvas.width / 2;
+
+            // Draw grid guidelines
+            if (showSpringGrid) {
+                sCtx.strokeStyle = 'rgba(71, 85, 105, 0.15)';
+                sCtx.lineWidth = 1;
+                for (let x = 0; x < sCanvas.width; x += 40) {
+                    sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, sCanvas.height); sCtx.stroke();
+                }
+                for (let y = 0; y < sCanvas.height; y += 40) {
+                    sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(sCanvas.width, y); sCtx.stroke();
+                }
+                
+                // Draw dynamic equilibrium line indicator
+                const eqY = sPivotY + 180 + (y_eq * sScale);
+                sCtx.strokeStyle = 'rgba(20, 184, 166, 0.5)';
+                sCtx.setLineDash([4, 4]);
+                sCtx.beginPath();
+                sCtx.moveTo(0, eqY);
+                sCtx.lineTo(sCanvas.width, eqY);
+                sCtx.stroke();
+                sCtx.setLineDash([]);
+                sCtx.fillStyle = 'rgba(20, 184, 166, 0.7)';
+                sCtx.font = '10px sans-serif';
+                sCtx.fillText("ระดับสมดุลกล (Equilibrium)", 10, eqY - 4);
+            }
+
+            // Draw ceiling plate
+            sCtx.fillStyle = '#475569';
+            sCtx.fillRect(sPivotX - 60, sPivotY - 10, 120, 10);
+            sCtx.strokeStyle = '#1e293b';
+            sCtx.lineWidth = 2;
+            sCtx.strokeRect(sPivotX - 60, sPivotY - 10, 120, 10);
+
+            // Coils vector rendering logic
+            const bobY = getSpringBobY();
+            const startY = sPivotY;
+            const endY = bobY - 20; 
+            const height = endY - startY;
+            const coils = 20;
+            
+            sCtx.strokeStyle = '#cbd5e1';
+            sCtx.lineWidth = 3.5;
+            sCtx.lineJoin = 'round';
+            sCtx.lineCap = 'round';
+            
+            sCtx.beginPath();
+            sCtx.moveTo(sPivotX, startY);
+            
+            const stepY = height / coils;
+            for (let i = 0; i <= coils; i++) {
+                const cy = startY + i * stepY;
+                let cx = sPivotX;
+                if (i > 0 && i < coils) {
+                    cx = sPivotX + (i % 2 === 0 ? 16 : -16);
+                }
+                sCtx.lineTo(cx, cy);
+            }
+            sCtx.lineTo(sPivotX, bobY);
+            sCtx.stroke();
+
+            // Draw Mass Bob block
+            const bobRad = 20 + (sMass * 8);
+            sCtx.shadowColor = 'rgba(0,0,0,0.3)';
+            sCtx.shadowBlur = 6;
+            
+            const gradient = sCtx.createRadialGradient(sPivotX - bobRad/4, bobY - bobRad/4, 1, sPivotX, bobY, bobRad);
+            gradient.addColorStop(0, '#2dd4bf'); // teal-400
+            gradient.addColorStop(1, '#0f766e'); // teal-700
+            sCtx.fillStyle = gradient;
+            
+            sCtx.beginPath();
+            sCtx.arc(sPivotX, bobY, bobRad, 0, 2 * Math.PI);
+            sCtx.fill();
+            sCtx.strokeStyle = '#ccfbf1';
+            sCtx.lineWidth = 1.5;
+            sCtx.stroke();
+            sCtx.shadowBlur = 0;
+
+            // Draw weight values inside mass bob
+            sCtx.fillStyle = '#ffffff';
+            sCtx.font = 'bold 10px monospace';
+            sCtx.textAlign = 'center';
+            sCtx.fillText(`${sMass.toFixed(2)}kg`, sPivotX, bobY + 3);
+
+            // Draw displacement wave graph
+            drawSpringGraph();
+
+            requestAnimationFrame(springLoop);
+        }
+
+        function drawSpringGraph() {
+            sGraphCtx.clearRect(0, 0, sGraphCanvas.width, sGraphCanvas.height);
+            sGraphCtx.fillStyle = '#0f172a';
+            sGraphCtx.fillRect(0, 0, sGraphCanvas.width, sGraphCanvas.height);
+
+            // Baseline
+            sGraphCtx.strokeStyle = '#334155';
+            sGraphCtx.lineWidth = 1;
+            const midY = sGraphCanvas.height / 2;
+            sGraphCtx.beginPath();
+            sGraphCtx.moveTo(0, midY);
+            sGraphCtx.lineTo(sGraphCanvas.width, midY);
+            sGraphCtx.stroke();
+
+            if (sHistory.length < 2) return;
+
+            sGraphCtx.strokeStyle = '#0d9488'; // teal line
+            sGraphCtx.lineWidth = 2.2;
+            sGraphCtx.beginPath();
+            
+            const stepX = sGraphCanvas.width / maxGraphPoints;
+            const maxDisplacementScale = 0.6; // Scale mapping limit
+            
+            for (let i = 0; i < sHistory.length; i++) {
+                const x = i * stepX;
+                const y = midY - (sHistory[i] / maxDisplacementScale) * (sGraphCanvas.height / 2.2);
+                if (i === 0) {
+                    sGraphCtx.moveTo(x, y);
+                } else {
+                    sGraphCtx.lineTo(x, y);
+                }
+            }
+            sGraphCtx.stroke();
+        }
+
+
+        // ==================== DATA RECORDING & REPORTING ENGINE ====================
+        
+        function savePendulumData() {
+            const mVal = parseFloat(document.getElementById('inp-p-measured').value);
+            const trialName = document.getElementById('inp-p-testname').value || `ชุดที่ ${pendulumReportData.length + 1}`;
+
+            if (isNaN(mVal) || mVal <= 0) {
+                showToast("กรุณาระบุคาบเวลาที่คำนวณได้จริงด้วยเลขนัยสำคัญที่ถูกต้อง", false);
+                return;
+            }
+
+            const theoreticalT = 2 * Math.PI * Math.sqrt(pLength / pGravity);
+            const errorPercent = Math.abs((mVal - theoreticalT) / theoreticalT) * 100;
+
+            const record = {
+                id: Date.now(),
+                trialName,
+                length: pLength,
+                mass: pMass,
+                gravity: pGravity,
+                measuredT: mVal,
+                theoreticalT: theoreticalT,
+                error: errorPercent
+            };
+
+            pendulumReportData.push(record);
+            updateReportTables();
+            showToast("เพิ่มบันทึกการวิจัยลงตารางที่ 1 เรียบร้อยแล้ว");
+            
+            // reset fields
+            document.getElementById('inp-p-measured').value = "";
+            document.getElementById('inp-p-testname').value = "";
+        }
+
+        function saveSpringData() {
+            const mVal = parseFloat(document.getElementById('inp-s-measured').value);
+            const trialName = document.getElementById('inp-s-testname').value || `ชุดที่ ${springReportData.length + 1}`;
+
+            if (isNaN(mVal) || mVal <= 0) {
+                showToast("กรุณาระบุคาบเวลาที่คำนวณได้จริงด้วยเลขนัยสำคัญที่ถูกต้อง", false);
+                return;
+            }
+
+            const theoreticalT = 2 * Math.PI * Math.sqrt(sMass / sK);
+            const errorPercent = Math.abs((mVal - theoreticalT) / theoreticalT) * 100;
+
+            const record = {
+                id: Date.now(),
+                trialName,
+                k: sK,
+                mass: sMass,
+                gravity: sGravity,
+                measuredT: mVal,
+                theoreticalT: theoreticalT,
+                error: errorPercent
+            };
+
+            springReportData.push(record);
+            updateReportTables();
+            showToast("เพิ่มบันทึกการวิจัยลงตารางที่ 2 เรียบร้อยแล้ว");
+
+            document.getElementById('inp-s-measured').value = "";
+            document.getElementById('inp-s-testname').value = "";
+        }
+
+        function deleteRecord(type, id) {
+            if (type === 'pendulum') {
+                pendulumReportData = pendulumReportData.filter(r => r.id !== id);
+            } else {
+                springReportData = springReportData.filter(r => r.id !== id);
+            }
+            updateReportTables();
+            showToast("ลบข้อมูลรายการเรียบร้อย");
+        }
+
+        function clearAllReports() {
+            pendulumReportData = [];
+            springReportData = [];
+            document.getElementById('discussion-pendulum').value = "";
+            document.getElementById('discussion-spring').value = "";
+            updateReportTables();
+            showToast("ล้างประวัติการทดลองทั้งหมดเสร็จสิ้น");
+        }
+
+        function updateReportTables() {
+            // Update Pendulum Table
+            const pBody = document.getElementById('tbl-body-pendulum');
+            if (pendulumReportData.length === 0) {
+                pBody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic font-sans text-xs">ยังไม่มีข้อมูลบันทึกสำหรับการทดลองลูกตุ้มอย่างง่าย</td></tr>`;
+            } else {
+                pBody.innerHTML = pendulumReportData.map(r => `
+                    <tr class="hover:bg-slate-50 transition text-center text-xs">
+                        <td class="p-3 font-semibold font-sans text-slate-700">${r.trialName}</td>
+                        <td class="p-3">${r.length.toFixed(2)}</td>
+                        <td class="p-3">${r.mass.toFixed(2)}</td>
+                        <td class="p-3">${r.gravity.toFixed(2)}</td>
+                        <td class="p-3 bg-indigo-50/30 font-bold text-indigo-700">${r.measuredT.toFixed(3)}</td>
+                        <td class="p-3 bg-amber-50/20 text-slate-600">${r.theoreticalT.toFixed(3)}</td>
+                        <td class="p-3 font-bold ${r.error < 10 ? 'text-emerald-600' : 'text-amber-600'}">${r.error.toFixed(2)}%</td>
+                        <td class="p-3 font-sans no-print text-center">
+                            <button onclick="deleteRecord('pendulum', ${r.id})" class="text-red-500 hover:text-red-700 font-semibold min-h-[30px] px-2 py-1">
+                                <i class="fa-solid fa-trash-can"></i> ลบ
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            // Update Spring Table
+            const sBody = document.getElementById('tbl-body-spring');
+            if (springReportData.length === 0) {
+                sBody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic font-sans text-xs">ยังไม่มีข้อมูลบันทึกสำหรับการทดลองมวลติดปลายสปริง</td></tr>`;
+            } else {
+                sBody.innerHTML = springReportData.map(r => `
+                    <tr class="hover:bg-slate-50 transition text-center text-xs">
+                        <td class="p-3 font-semibold font-sans text-slate-700">${r.trialName}</td>
+                        <td class="p-3">${r.k}</td>
+                        <td class="p-3">${r.mass.toFixed(2)}</td>
+                        <td class="p-3">${r.gravity.toFixed(2)}</td>
+                        <td class="p-3 bg-teal-50/30 font-bold text-teal-700">${r.measuredT.toFixed(3)}</td>
+                        <td class="p-3 bg-amber-50/20 text-slate-600">${r.theoreticalT.toFixed(3)}</td>
+                        <td class="p-3 font-bold ${r.error < 10 ? 'text-emerald-600' : 'text-amber-600'}">${r.error.toFixed(2)}%</td>
+                        <td class="p-3 font-sans no-print text-center">
+                            <button onclick="deleteRecord('spring', ${r.id})" class="text-red-500 hover:text-red-700 font-semibold min-h-[30px] px-2 py-1">
+                                <i class="fa-solid fa-trash-can"></i> ลบ
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+
+        // ==================== APP INITIALIZATION ====================
+        window.addEventListener('load', () => {
+            // Set canvas sizes initially and when screen sizes/orientations change
+            resizeCanvases();
+            window.addEventListener('resize', resizeCanvases);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(resizeCanvases, 200); // Small delay to allow browser layout settle after rotate
+            });
+
+            // Start Animation loops
+            requestAnimationFrame(pendulumLoop);
+            requestAnimationFrame(springLoop);
+
+            // Default startup page
+            switchTab('manual');
+        });
+    </script>
+</body>
+</html>
